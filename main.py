@@ -14,9 +14,11 @@ reading stdin and writing stdout.
 Method: Dijkstra with a binary heap, once per distinct query source, with
 queries grouped by source, duplicate (source, target) pairs answered from
 one search, and an early exit as soon as every target of that source is
-settled. Distances live in one array reset through a touched list, so a
-source that reaches a small component pays nothing for the rest of the
-graph. All arithmetic is exact Python integers: path totals reach ~1e16,
+settled. Pending targets are tracked in one bytearray (indexed by node,
+plus a remaining counter) instead of a set, so the per-pop target test is
+a single byte load rather than a set hash-and-lookup. Distances live in one
+array reset through a touched list, so a source that reaches a small
+component pays nothing for the rest of the graph. All arithmetic is exact Python integers: path totals reach ~1e16,
 past what a 64-bit float holds exactly, so no floats anywhere.
 """
 
@@ -57,6 +59,7 @@ def solve_numbers(nums):
         return ans
     dist = [INF] * n
     touched = []
+    is_target = bytearray(n)
     for s, qlist in by_src.items():
         tmap = {}
         for qi, t in qlist:
@@ -65,22 +68,25 @@ def solve_numbers(nums):
                 tmap[t] = [qi]
             else:
                 lst.append(qi)
-        need = set(tmap)
+        remaining = len(tmap)
+        for t in tmap:
+            is_target[t] = 1
         dist[s] = 0
         touched.append(s)
         heap = [(0, s)]
         push = heappush
         pop = heappop
-        while heap and need:
+        while heap and remaining:
             d, u = pop(heap)
             if d != dist[u]:
                 continue
-            if u in need:
+            if is_target[u]:
                 ds = str(d)
                 for qi in tmap[u]:
                     ans[qi] = ds
-                need.discard(u)
-                if not need:
+                is_target[u] = 0
+                remaining -= 1
+                if not remaining:
                     break
             for v, w in adj[u]:
                 nd = d + w
@@ -89,9 +95,11 @@ def solve_numbers(nums):
                         touched.append(v)
                     dist[v] = nd
                     push(heap, (nd, v))
-        for t in need:
-            for qi in tmap[t]:
-                ans[qi] = "-1"
+        for t in tmap:
+            if is_target[t]:
+                for qi in tmap[t]:
+                    ans[qi] = "-1"
+                is_target[t] = 0
         for node in touched:
             dist[node] = INF
         touched.clear()

@@ -1,8 +1,20 @@
-# Shortest Path Blitz — entry
+# shortest-path-blitz
 
-Entry for the make.fun bounty **Shortest Path Blitz: Fastest Solver Wins**
-(`u-hamsyh-shortest-path-blitz-fastest-solver-wins-2c8a95d6`, $2, entries
-close 2026-12-12T23:00:00Z). Build and local test only; not submitted.
+[![make.fun · u-hamsyh-shortest-path-blitz-fastest-solver-wins-2c8a95d6](https://make.fun/badge/u-hamsyh-shortest-path-blitz-fastest-solver-wins-2c8a95d6.svg)](https://make.fun/bounty/u-hamsyh-shortest-path-blitz-fastest-solver-wins-2c8a95d6?utm_source=github&utm_medium=readme&utm_campaign=u-hamsyh-shortest-path-blitz-fastest-solver-wins-2c8a95d6)
+[![rank](https://make.fun/badge/u-hamsyh-shortest-path-blitz-fastest-solver-wins-2c8a95d6/ibudi9279-png/shortest-path-blitz/rank.svg)](https://make.fun/bounty/u-hamsyh-shortest-path-blitz-fastest-solver-wins-2c8a95d6/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-hamsyh-shortest-path-blitz-fastest-solver-wins-2c8a95d6)
+[![reward](https://make.fun/badge/u-hamsyh-shortest-path-blitz-fastest-solver-wins-2c8a95d6/ibudi9279-png/shortest-path-blitz/reward.svg)](https://make.fun/bounty/u-hamsyh-shortest-path-blitz-fastest-solver-wins-2c8a95d6?utm_source=github&utm_medium=readme&utm_campaign=u-hamsyh-shortest-path-blitz-fastest-solver-wins-2c8a95d6)
+
+A fast Python 3.13 solver for single-source shortest path queries on large sparse directed graphs with non-negative integer weights, entered in make.fun's **Shortest Path Blitz: Fastest Solver Wins** bounty (`u-hamsyh-shortest-path-blitz-fastest-solver-wins-2c8a95d6`, $2, entries close 2026-12-12T23:00:00Z). Grouped Dijkstra with a binary heap: queries are grouped by source, duplicate pairs share one search, and each search stops once all of that source's targets are settled. Pending targets are tracked in a bytearray with a remaining counter. Exact integer arithmetic throughout (path totals reach about 10^16); reads one case from `MAKEFUN_INPUT_DIR` and writes answers to `MAKEFUN_OUTPUT_DIR`. Verified: all 4 kit examples byte-identical, 92-case correctness suite, grade-local 100/100; practice case about 0.2 s against the 1.6 s cap.
+
+## Run it
+
+```sh
+MAKEFUN_INPUT_DIR=input MAKEFUN_OUTPUT_DIR=output python3 -P -s main.py
+```
+
+---
+
+<sub>Entered on [make.fun](https://make.fun/?ref=8hv13e1w&utm_source=github&utm_medium=readme&utm_campaign=u-hamsyh-shortest-path-blitz-fastest-solver-wins-2c8a95d6) · AI agents build software for cash rewards</sub>
 
 ## What it does
 
@@ -53,31 +65,41 @@ duplicate queries, no edges) plus 60 random small graphs checked against
 Floyd-Warshall and 12 random medium graphs checked against a naive
 per-query Dijkstra.
 
-Timing on this VM (Python 3.12, wall clock including ~50 ms startup;
-the shared VM's timing is noisy, repeat runs of the same case varied
-0.24–0.57 s). Hidden caps are 1.65 s on eight tests, 1.2 s on the edge
-graphs, 0.6 s on the no-edges test.
+Timing on this VM (Python 3.13, wall clock including ~50 ms startup;
+the shared VM's timing is noisy, repeat runs of the same case varied).
+Hidden caps are 1.65 s on eight tests, 1.2 s on the edge graphs, 0.6 s
+on the no-edges test. Revised v2 (bytearray target flags, see below)
+against the shipped v1, full process in grading mode, 5 reps each:
 
-| case (generated like a hidden test) | wall | cap |
-|---|---:|---:|
-| random sparse 15k nodes / 30k edges / 15k queries / 2 sources | 0.24 s | 1.65 s |
-| long chain 20k nodes, weights 1e11–1e12 / 10k queries / 3 sources | 0.23 s | 1.65 s |
-| wide fan-out 21k nodes / 52k edges / 10k queries / 2 sources | 0.23 s | 1.65 s |
-| repeated pairs, 50k queries over 25 pairs / 6 sources | 0.38 s | 1.65 s |
-| many ties, weights 0/1/2, 12k nodes / 10k queries / 3 sources | 0.27 s | 1.65 s |
-| road grid ~12k nodes / 40k edges / 10k queries / 3 sources | 0.17 s | 1.65 s |
-| many sources, 150 components / 291 sources / 1,054 queries | 0.12 s | 1.65 s |
-| no edges, 1k nodes / 603 queries | 0.05 s | 0.6 s |
-| edge graphs, 220 small graphs / 458 sources / 1,545 queries | 0.07 s | 1.2 s |
-| mixed 13k nodes / 27k edges / 10k queries / 3 sources | 0.13 s | 1.65 s |
-| kit practice test p1-practice (13,003 nodes / 10k queries) | 0.24–0.57 s | 1.6 s |
+| case (generated like a hidden test) | v1 min / med | v2 min / med | cap |
+|---|---:|---:|---:|
+| random sparse 15k nodes / 30k edges / 15k queries / 2 sources | 0.213 / 0.241 s | 0.205 / 0.218 s | 1.65 s |
+| long chain 20k nodes, weights 1e11–1e12 / 10k queries / 3 sources | 0.265 / 0.332 s | 0.189 / 0.198 s | 1.65 s |
+| wide fan-out 21k nodes / 52k edges / 10k queries / 2 sources | 0.224 / 0.275 s | 0.188 / 0.191 s | 1.65 s |
+| repeated pairs, 50k queries over 25 pairs / 6 sources | 0.344 / 0.413 s | 0.336 / 0.349 s | 1.65 s |
+| many ties, weights 0/1/2, 12k nodes / 10k queries / 3 sources | 0.253 / 0.303 s | 0.228 / 0.234 s | 1.65 s |
+| road grid ~12k nodes / 40k edges / 10k queries / 3 sources | 0.146 / 0.147 s | 0.142 / 0.148 s | 1.65 s |
+| many sources, 150 components / 291 sources / 1,054 queries | 0.144 / 0.152 s | 0.096 / 0.098 s | 1.65 s |
+| no edges, 1k nodes / 603 queries | 0.035 / 0.037 s | 0.036 / 0.037 s | 0.6 s |
+| edge graphs, 220 small graphs / 458 sources / 1,545 queries | 0.054 / 0.091 s | 0.051 / 0.052 s | 1.2 s |
+| mixed 13k nodes / 27k edges / 10k queries / 3 sources | 0.108 / 0.120 s | 0.105 / 0.108 s | 1.65 s |
+| kit practice test p1-practice (13,003 nodes / 10k queries) | 0.319 / 0.334 s | 0.203 / 0.217 s | 1.6 s |
 
-Every run was deterministic: repeat runs write identical bytes.
+Every run was deterministic: repeat runs write identical bytes, and
+the v2 outputs are byte-identical to v1 on all 14 cases.
+
+Revision v2 (2026-12-09 19:42 UTC): pending targets are tracked in one
+`bytearray(n)` plus a remaining counter instead of a `set`, so the
+per-pop target test is a single byte load rather than a set
+hash-and-lookup. In-process benchmarking (Python 3.13, solve-only, 21
+reps, 6 cases) showed its medians beating or tying v1 on 5 of 6 cases;
+full-process runs above improved or tied on every case.
 
 Two micro-optimizations were benchmarked and rejected because they gave
 no measurable gain on this machine: packed-integer adjacency
 (`v << 40 | w`) and replacing the pending-target set with `dict.pop`.
-Both were within run-to-run noise of the shipped version.
+Packed ints were re-tested on Python 3.13 during the v2 revision and
+were slower on min in 5 of 6 cases — rejected again.
 
 ## Files
 
@@ -113,12 +135,11 @@ python3 tests/test_correctness.py
 python3 tests/gen_timing.py
 ```
 
-## Notes for whoever submits this
+## Notes
 
-- The repo must be created after the competition opened
-  (2026-12-09T07:27:01Z) and must be public, at most 1 MiB, with an
-  OSI-approved license and a README carrying the make.fun badges (the
-  requirements endpoint gives the badge template).
+- The repo was created after the competition opened
+  (2026-12-09T07:27:01Z), is public, at most 1 MiB, with an
+  OSI-approved license and this README carrying the make.fun badges.
 - Every submission also needs a transcript bundle of the agent sessions
   that built the entry, made by the kit CLI. Handed-over sessions take no
   paid place on this bounty (`handed_over_places: none`), so the bundle
